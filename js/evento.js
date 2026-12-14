@@ -34,8 +34,6 @@ async function carregarDetalhesEvento() {
         }
 
         const eventos = await resposta.json();
-
-        // Encontra o evento correspondente ao ID da URL
         const evento = eventos.find(item => String(item.id) === String(idEvento));
 
         if (!evento) {
@@ -51,16 +49,33 @@ async function carregarDetalhesEvento() {
     }
 }
 
+function obterTextoDatasEvento(evento) {
+    if (Array.isArray(evento.datas) && evento.datas.length > 0) {
+        return evento.datas.join(", ");
+    }
+    if (typeof evento.datas === "string" && evento.datas.trim() !== "") {
+        return evento.datas;
+    }
+    if (typeof evento.data === "string" && evento.data.trim() !== "") {
+        return evento.data;
+    }
+    return "Data a confirmar";
+}
+
 function exibirDetalhesEvento(evento) {
     const container = document.getElementById("evento-container");
+    const datasTexto = obterTextoDatasEvento(evento);
+    const tituloEvento = evento.nome || evento.titulo || "Evento CamarSan";
 
-    // Lógica para renderizar o iframe do mapa se for um link de embed ou gerar link direto do Google Maps
-    let mapaHtml = '';
+    let mapaHtml = "";
     if (evento.mapa) {
-        if (evento.mapa.includes('<iframe')) {
+        if (evento.mapa.includes("<iframe")) {
             mapaHtml = `<div style="margin-top:20px; width:100%; border-radius:12px; overflow:hidden;">${evento.mapa}</div>`;
         } else {
-            const urlMapa = evento.mapa.startsWith('http') ? evento.mapa : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(evento.local)}`;
+            const urlMapa = evento.mapa.startsWith("http")
+                ? evento.mapa
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(evento.local || tituloEvento)}`;
+
             mapaHtml = `
                 <div style="margin-top: 20px;">
                     <a href="${urlMapa}" target="_blank" rel="noopener noreferrer" class="btn-secundario-catalogo" style="display: inline-block; padding: 10px 18px; font-size: 0.9rem;">
@@ -80,8 +95,7 @@ function exibirDetalhesEvento(evento) {
         `;
     }
 
-    // Botão do Instagram (se preenchido)
-    let instagramHtml = '';
+    let instagramHtml = "";
     if (evento.instagram) {
         instagramHtml = `
             <div style="margin-top: 15px;">
@@ -98,7 +112,7 @@ function exibirDetalhesEvento(evento) {
                 <img
                     id="imagem-principal"
                     src="${evento.imagem || '../assets/logo/logo.png'}"
-                    alt="${evento.nome || evento.titulo}"
+                    alt="${tituloEvento}"
                     class="produto-imagem-principal"
                 >
             </div>
@@ -106,21 +120,20 @@ function exibirDetalhesEvento(evento) {
 
         <div class="produto-informacoes">
             <span class="evento-data-badge" style="display: inline-block; background-color: rgba(201, 162, 39, 0.15); color: var(--dourado-escuro); font-size: 0.9rem; font-weight: bold; padding: 6px 12px; border-radius: 6px; margin-bottom: 15px;">
-                📅 ${evento.data || 'Data a confirmar'}
+                📅 ${datasTexto}
             </span>
 
-            <h1>${evento.nome || evento.titulo}</h1>
+            <h1>${tituloEvento}</h1>
 
             <p class="produto-descricao" style="margin-top: 15px; line-height: 1.6;">
-                ${evento.descricao || 'Sem descrição detalhada para este evento.'}
+                ${evento.descricao || "Sem descrição detalhada para este evento."}
             </p>
 
             <div class="produto-caracteristicas" style="margin-top: 20px;">
-                <p><strong>📍 Local:</strong> ${evento.local || 'A definir'}</p>
-                <p style="margin-top: 8px;"><strong>⏰ Horário:</strong> ${evento.horario || 'A definir'}</p>
+                <p><strong>📍 Local:</strong> ${evento.local || "A definir"}</p>
+                <p style="margin-top: 8px;"><strong>⏰ Horário:</strong> ${evento.horario || "A definir"}</p>
             </div>
 
-            <!-- EXIBIÇÃO DO MAPA E INSTAGRAM -->
             ${mapaHtml}
             ${instagramHtml}
 
@@ -137,22 +150,17 @@ function exibirDetalhesEvento(evento) {
         </div>
     `;
 
-    // --- CONFIGURAR BOTÃO WHATSAPP DO EVENTO ---
     const btnWhatsapp = document.getElementById("evento-whatsapp");
     if (btnWhatsapp) {
         btnWhatsapp.addEventListener("click", (e) => {
             e.preventDefault();
 
-            const nomeEvento = evento.nome || evento.titulo;
-            const dataEvento = evento.data || 'breve';
-
             let mensagem = `📅 *Consulta sobre Evento - CamarSan*\n\n`;
             mensagem += `Olá! Gostaria de saber mais informações sobre o evento:\n`;
-            mensagem += `*${nomeEvento}*\n`;
-            mensagem += `Data: ${dataEvento}\n`;
-            mensagem += `Local: ${evento.local || 'A definir'}\n\n`;
+            mensagem += `*${tituloEvento}*\n`;
+            mensagem += `Data(s): ${datasTexto}\n`;
+            mensagem += `Local: ${evento.local || "A definir"}\n\n`;
 
-            // Adiciona o link da imagem se ela existir
             if (evento.imagem) {
                 mensagem += `🖼️ Imagem do evento: ${evento.imagem}\n\n`;
             }
