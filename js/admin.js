@@ -169,7 +169,7 @@ window.excluirProduto = async function (id) {
     }
 }
 
-// --- FUNÇÃO PARA PREPARAR A EDIÇÃO ---
+// --- FUNÇÃO PARA PREPARAR A EDIÇÃO DE PRODUTO ---
 window.prepararEdicao = function (id, prodJsonStr) {
     const prod = JSON.parse(decodeURIComponent(prodJsonStr));
 
@@ -179,14 +179,14 @@ window.prepararEdicao = function (id, prodJsonStr) {
     document.getElementById('preco-prod').value = prod.preco || '';
     document.getElementById('largura-mm').value = prod.largura_mm || '';
     document.getElementById('material').value = prod.material || '';
-    // --- PREENCHER NOVOS CAMPOS NA EDIÇÃO ---
+
+    // Campos de filtro e especificações (sem duplicar "acabamento")
     document.getElementById('filtro-formato').value = prod.formato || '';
     document.getElementById('filtro-frisos').value = prod.frisos || '';
     document.getElementById('filtro-acabamento-detalhe').value = prod.acabamento || '';
     document.getElementById('filtro-aco').value = prod.aco || '';
     document.getElementById('filtro-finalidade').value = prod.finalidade || '';
     document.getElementById('filtro-tipo-peca').value = prod.tipo || '';
-    // ----------------------------------------
     document.getElementById('acabamento').value = prod.acabamento || '';
     document.getElementById('revestimento').value = prod.revestimento || '';
     document.getElementById('personalizacao').value = prod.personalizacao || '';
@@ -195,28 +195,21 @@ window.prepararEdicao = function (id, prodJsonStr) {
     document.getElementById('btn-salvar-prod').innerText = 'Atualizar Produto';
     document.getElementById('btn-cancelar-edicao').style.display = 'block';
 
-    // Abre a sanfona de produtos automaticamente ao editar
     document.getElementById('form-produto').closest('.bloco-sanfona')?.classList.add('ativo');
-
     window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+};
 
-document.getElementById('btn-cancelar-edicao')?.addEventListener('click', function () {
-    formProduto.reset();
-    document.getElementById('edit-produto-id').value = '';
-    document.getElementById('btn-salvar-prod').innerText = 'Salvar Produto no Banco';
-    this.style.display = 'none';
-    arquivosSelecionados = [];
-    const containerPreview = document.getElementById('preview-imagens-admin');
-    if (containerPreview) containerPreview.innerHTML = '';
-});
-
-// --- ENVIO DO FORMULÁRIO (CRIAÇÃO OU ATUALIZAÇÃO) ---
+// --- ENVIO DO FORMULÁRIO DE PRODUTO (CRIAÇÃO OU ATUALIZAÇÃO) ---
 formProduto.addEventListener('submit', async function (e) {
     e.preventDefault();
 
     const idEdicao = document.getElementById('edit-produto-id').value;
     const isEditando = idEdicao !== '';
+
+    const acabamentoValor =
+        document.getElementById('acabamento')?.value.trim() ||
+        document.getElementById('filtro-acabamento-detalhe')?.value ||
+        'Polido';
 
     const formData = new FormData();
     formData.append('nome', document.getElementById('nome-prod').value);
@@ -224,15 +217,12 @@ formProduto.addEventListener('submit', async function (e) {
     formData.append('preco', document.getElementById('preco-prod').value);
     formData.append('largura_mm', document.getElementById('largura-mm').value);
     formData.append('material', document.getElementById('material').value);
-    // --- NOVOS CAMPOS DE FILTRO ---
     formData.append('formato', document.getElementById('filtro-formato').value);
     formData.append('frisos', document.getElementById('filtro-frisos').value);
-    formData.append('acabamento', document.getElementById('filtro-acabamento-detalhe').value);
     formData.append('aco', document.getElementById('filtro-aco').value);
     formData.append('finalidade', document.getElementById('filtro-finalidade').value);
     formData.append('tipo', document.getElementById('filtro-tipo-peca').value);
-    // -----------------------------
-    formData.append('acabamento', document.getElementById('acabamento').value);
+    formData.append('acabamento', acabamentoValor);
     formData.append('revestimento', document.getElementById('revestimento').value);
     formData.append('personalizacao', document.getElementById('personalizacao').value);
     formData.append('disponibilidade', document.getElementById('disponibilidade').value);
@@ -270,6 +260,8 @@ formProduto.addEventListener('submit', async function (e) {
         alert('Não foi possível ligar à API.');
     }
 });
+
+// --- LIGAR PRÉ-VISUALIZAÇÃO DE IMAGENS DA NUMISMÁTICA ---
 let arquivosNumSelecionados = [];
 const inputNumImagem = document.getElementById('num-imagens');
 
@@ -284,7 +276,6 @@ if (inputNumImagem) {
         atualizarPreviewNumismatica();
     });
 }
-
 function atualizarPreviewNumismatica() {
     const containerPreviewNum = document.getElementById('preview-numismatica-admin');
     if (!containerPreviewNum) return;
