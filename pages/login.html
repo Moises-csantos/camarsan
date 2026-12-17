@@ -183,7 +183,8 @@
                     <form id="form-pedido">
                         <input type="text" id="ped-cliente-nome" placeholder="Nome completo do cliente" required>
                         <input type="text" id="ped-cliente-tel" placeholder="WhatsApp do cliente (com DDD)">
-                        <input type="text" id="ped-cliente-cidade" placeholder="Cidade / Estado (ex: Caxias do Sul - RS)">
+                        <input type="text" id="ped-cliente-cidade"
+                            placeholder="Cidade / Estado (ex: Caxias do Sul - RS)">
 
                         <select id="ped-produto-id" required>
                             <option value="">Carregando produtos do catálogo...</option>
@@ -192,7 +193,8 @@
 
                         <div class="pedido-linha-dupla">
                             <input type="number" id="ped-quantidade" min="1" value="1" placeholder="Qtd." required>
-                            <input type="number" id="ped-valor-unit" step="0.01" placeholder="Valor unitário (R$)" required>
+                            <input type="number" id="ped-valor-unit" step="0.01" placeholder="Valor unitário (R$)"
+                                required>
                         </div>
 
                         <input type="text" id="ped-aro" placeholder="Numeração / Aro (ex: 16 e 22)">
@@ -207,7 +209,8 @@
                             </div>
                         </div>
 
-                        <textarea id="ped-obs" rows="3" placeholder="Observações (entrega, gravação externa, detalhes)"></textarea>
+                        <textarea id="ped-obs" rows="3"
+                            placeholder="Observações (entrega, gravação externa, detalhes)"></textarea>
                         <button type="submit" id="btn-salvar-pedido">Cadastrar Pedido e Gerar Ordem</button>
                     </form>
 
@@ -247,6 +250,82 @@
                         <button type="button" id="btn-gerar-relatorio">Gerar Relatório</button>
                     </div>
                     <div id="resultado-relatorio-admin"></div>
+                </div>
+            </div>
+            <!-- 7. BLOCO DE INSUMOS, LOTES, CUSTOS E PERDAS -->
+            <div class="bloco-sanfona">
+                <button type="button" class="btn-sanfona-header">
+                    <span>🧰 Insumos, Custos e Perdas de Produção</span>
+                    <span class="icone-seta">▼</span>
+                </button>
+                <div class="painel-sanfona-conteudo">
+                    <h3 class="subtitulo-admin-bloco">1. Cadastrar Insumo</h3>
+                    <form id="form-insumo" class="form-admin-compacto">
+                        <input type="text" id="ins-nome" placeholder="Nome (ex: Moeda Dinastia, Caixinha vermelha)"
+                            required>
+                        <div class="pedido-linha-dupla">
+                            <input type="text" id="ins-unidade" placeholder="Unidade (ex: un, pedaço, 5ml)" value="un"
+                                required>
+                            <input type="number" id="ins-custo-ref" step="0.01" placeholder="Custo ref. (R$)" required>
+                        </div>
+                        <button type="submit">Cadastrar Insumo</button>
+                    </form>
+                    <div id="lista-insumos-admin"></div>
+
+                    <hr class="divisor-admin">
+
+                    <h3 class="subtitulo-admin-bloco">2. Registrar Lote / Compra (Histórico por Mês)</h3>
+                    <form id="form-lote-insumo" class="form-admin-compacto">
+                        <select id="lote-insumo-id" required></select>
+                        <div class="pedido-linha-dupla">
+                            <div>
+                                <label for="lote-data">Data da compra:</label>
+                                <input type="date" id="lote-data" required>
+                            </div>
+                            <div>
+                                <label for="lote-qtd">Quantidade:</label>
+                                <input type="number" id="lote-qtd" step="0.01" min="0.01" placeholder="Ex: 100"
+                                    required>
+                            </div>
+                        </div>
+                        <input type="number" id="lote-custo-unit" step="0.01" min="0"
+                            placeholder="Custo unitário pago (R$)" required>
+                        <input type="text" id="lote-obs" placeholder="Observação (fornecedor, lote, etc.)">
+                        <button type="submit">Salvar Lote</button>
+                    </form>
+                    <div id="lista-lotes-admin"></div>
+
+                    <hr class="divisor-admin">
+
+                    <h3 class="subtitulo-admin-bloco">3. Ficha de Custo por Produto</h3>
+                    <form id="form-custo-produto" class="form-admin-compacto">
+                        <select id="cp-produto-id" required></select>
+                        <select id="cp-insumo-id" required></select>
+                        <input type="number" id="cp-qtd" step="0.01" min="0.01" value="1"
+                            placeholder="Qtd. usada (ex: 0.5 se rende 2 alianças)" required>
+                        <button type="submit">Vincular Insumo ao Produto</button>
+                    </form>
+                    <div id="lista-custos-produtos-admin"></div>
+
+                    <hr class="divisor-admin">
+
+                    <h3 class="subtitulo-admin-bloco">4. Registrar Perda / Quebra na Fabricação</h3>
+                    <form id="form-perda-insumo" class="form-admin-compacto">
+                        <select id="perda-insumo-id" required></select>
+                        <div class="pedido-linha-dupla">
+                            <div>
+                                <label for="perda-data">Data da perda:</label>
+                                <input type="date" id="perda-data" required>
+                            </div>
+                            <div>
+                                <label for="perda-qtd">Qtd. perdida:</label>
+                                <input type="number" id="perda-qtd" step="0.01" min="0.01" value="1" required>
+                            </div>
+                        </div>
+                        <input type="text" id="perda-motivo" placeholder="Motivo (ex: Quebrou na laminação, trincou)">
+                        <button type="submit">Registrar Perda</button>
+                    </form>
+                    <div id="lista-perdas-admin"></div>
                 </div>
             </div>
 
