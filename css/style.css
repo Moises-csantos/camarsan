@@ -3371,3 +3371,61 @@ p.subtitulo-casamento-destaque,
     font-size: 0.88rem;
     text-align: left;
 }
+/* =========================================================
+   INSUMOS, LOTES, FICHA DE CUSTO E PERDAS (ADMIN)
+   ========================================================= */
+.subtitulo-admin-bloco {
+    color: var(--bordo, #6d111d);
+    font-size: 1rem;
+    margin: 12px 0 8px;
+    text-align: left;
+}
+
+.divisor-admin {
+    border: none;
+    border-top: 1px solid var(--cinza-claro, #eee);
+    margin: 18px 0;
+}
+
+.form-admin-compacto input,
+.form-admin-compacto select {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--cinza-claro, #eee);
+    border-radius: 8px;
+    background: var(--creme, #f7f3ea);
+    color: var(--grafite, #1d1d1d);
+    box-sizing: border-box;
+}
+
+.form-admin-compacto button {
+    width: 100%;
+    background-color: var(--dourado, #c9a227);
+    color: var(--grafite, #1d1d1d);
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.item-admin-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #ececec;
+    font-size: 0.85rem;
+}
+
+.item-admin-linha button {
+    border: none;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.75rem;
+    color: #fff;
+    cursor: pointer;
+}
