@@ -3222,3 +3222,152 @@ p.subtitulo-casamento-destaque,
     border-color: var(--dourado, #c9a227) !important;
     background-color: var(--branco, #ffffff) !important;
 }
+/* =========================================================
+   GESTÃO DE PEDIDOS E RELATÓRIOS (ADMIN)
+   ========================================================= */
+#form-pedido input,
+#form-pedido select,
+#form-pedido textarea,
+.pedidos-filtros-bar input,
+.pedidos-filtros-bar select,
+.relatorio-filtros input {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--cinza-claro, #eee);
+    border-radius: 8px;
+    background: var(--creme, #f7f3ea);
+    color: var(--grafite, #1d1d1d);
+    box-sizing: border-box;
+}
+
+.pedido-linha-dupla,
+.pedidos-filtros-bar,
+.relatorio-filtros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.pedido-specs-preview {
+    font-size: 0.8rem;
+    color: var(--bordo, #6d111d);
+    margin: -4px 0 10px;
+}
+
+.alerta-pedidos-box {
+    background: #fff3cd;
+    border: 1px solid #e5c45a;
+    color: #6d111d;
+    padding: 10px;
+    border-radius: 8px;
+    display: flex;
+    gap: 15px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+}
+
+.alerta-pedidos-ok {
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+}
+
+.pedido-card-admin {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    text-align: left;
+}
+
+.pedido-card-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.pedido-card-detalhes {
+    margin: 8px 0;
+    color: #555;
+    line-height: 1.4;
+}
+
+.pedido-card-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pedido-card-acoes a,
+.pedido-card-acoes button {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    text-decoration: none;
+}
+
+.btn-pedido-zap { background: #25d366; }
+.btn-pedido-concluir { background: #2e7d32; }
+.btn-pedido-cancelar { background: #c62828; }
+.btn-pedido-devolucao { background: #ef6c00; }
+
+.badge-pedido {
+    font-size: 0.72rem;
+    font-weight: bold;
+    padding: 4px 8px;
+    border-radius: 12px;
+    color: #fff;
+    white-space: nowrap;
+}
+.badge-producao { background: #1565c0; }
+.badge-urgente { background: #ef6c00; }
+.badge-atrasado { background: #c62828; }
+.badge-concluido { background: #2e7d32; }
+.badge-cancelado { background: #616161; }
+.badge-devolucao { background: #8e24aa; }
+
+.relatorio-kpis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.kpi-card {
+    background: var(--creme, #f7f3ea);
+    border: 1px solid var(--dourado, #c9a227);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+}
+
+.kpi-card span {
+    display: block;
+    font-size: 0.78rem;
+    color: #555;
+}
+
+.kpi-card strong {
+    font-size: 1.05rem;
+    color: var(--bordo, #6d111d);
+}
+
+.relatorio-detalhes {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.88rem;
+    text-align: left;
+}
