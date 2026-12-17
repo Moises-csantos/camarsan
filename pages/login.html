@@ -171,6 +171,84 @@
                     <div id="lista-depoimentos-admin"></div>
                 </div>
             </div>
+            <!-- 5. BLOCO DE GESTÃO DE PEDIDOS -->
+            <div class="bloco-sanfona">
+                <button type="button" class="btn-sanfona-header">
+                    <span>📦 Gestão de Pedidos de Alianças</span>
+                    <span class="icone-seta">▼</span>
+                </button>
+                <div class="painel-sanfona-conteudo">
+                    <div id="resumo-alertas-pedidos"></div>
+
+                    <form id="form-pedido">
+                        <input type="text" id="ped-cliente-nome" placeholder="Nome completo do cliente" required>
+                        <input type="text" id="ped-cliente-tel" placeholder="WhatsApp do cliente (com DDD)">
+                        <input type="text" id="ped-cliente-cidade" placeholder="Cidade / Estado (ex: Caxias do Sul - RS)">
+
+                        <select id="ped-produto-id" required>
+                            <option value="">Carregando produtos do catálogo...</option>
+                        </select>
+                        <div id="ped-produto-specs" class="pedido-specs-preview"></div>
+
+                        <div class="pedido-linha-dupla">
+                            <input type="number" id="ped-quantidade" min="1" value="1" placeholder="Qtd." required>
+                            <input type="number" id="ped-valor-unit" step="0.01" placeholder="Valor unitário (R$)" required>
+                        </div>
+
+                        <input type="text" id="ped-aro" placeholder="Numeração / Aro (ex: 16 e 22)">
+                        <div class="pedido-linha-dupla">
+                            <div>
+                                <label for="ped-data-pedido">Data do pedido:</label>
+                                <input type="date" id="ped-data-pedido" required>
+                            </div>
+                            <div>
+                                <label for="ped-prazo-entrega">Prazo de entrega:</label>
+                                <input type="date" id="ped-prazo-entrega" required>
+                            </div>
+                        </div>
+
+                        <textarea id="ped-obs" rows="3" placeholder="Observações (entrega, gravação externa, detalhes)"></textarea>
+                        <button type="submit" id="btn-salvar-pedido">Cadastrar Pedido e Gerar Ordem</button>
+                    </form>
+
+                    <div class="pedidos-filtros-bar">
+                        <select id="filtro-status-pedido">
+                            <option value="Todos">Todos os status</option>
+                            <option value="Em produção">Em produção</option>
+                            <option value="URGENTE">Urgentes (D-1)</option>
+                            <option value="ATRASADO">Atrasados</option>
+                            <option value="Concluído">Concluídos</option>
+                            <option value="Cancelado">Cancelados</option>
+                            <option value="Devolução">Devoluções</option>
+                        </select>
+                        <input type="text" id="busca-pedido" placeholder="Buscar cliente ou produto...">
+                    </div>
+
+                    <div id="lista-pedidos-admin"></div>
+                </div>
+            </div>
+
+            <!-- 6. BLOCO DE RELATÓRIOS GERENCIAIS -->
+            <div class="bloco-sanfona">
+                <button type="button" class="btn-sanfona-header">
+                    <span>📊 Relatórios de Faturamento e Pedidos</span>
+                    <span class="icone-seta">▼</span>
+                </button>
+                <div class="painel-sanfona-conteudo">
+                    <div class="relatorio-filtros">
+                        <div>
+                            <label for="rel-inicio">Data inicial:</label>
+                            <input type="date" id="rel-inicio">
+                        </div>
+                        <div>
+                            <label for="rel-fim">Data final:</label>
+                            <input type="date" id="rel-fim">
+                        </div>
+                        <button type="button" id="btn-gerar-relatorio">Gerar Relatório</button>
+                    </div>
+                    <div id="resultado-relatorio-admin"></div>
+                </div>
+            </div>
 
             <!-- Botão Sair -->
             <button type="button" id="btn-sair">Sair / Bloquear Painel</button>
