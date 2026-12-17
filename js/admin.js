@@ -22,6 +22,8 @@ formLogin.addEventListener('submit', function (e) {
         carregarNumismaticaAdmin();
         carregarDepoimentosAdmin();
         carregarEventosAdmin();
+        carregarPedidosAdmin();
+        inicializarDatasRelatorio();
         inicializarSanfonaAdmin();
     } else {
         alert('Senha incorreta!');
@@ -761,3 +763,345 @@ if (formNumismatica) {
         }
     });
 }
+// =====================================================
+// GESTÃO DE PEDIDOS DE ALIANÇAS E RELATÓRIOS
+// =====================================================
+const URL_API_PEDIDOS = `${URL_API_BASE}/pedidos`;
+const WHATSAPP_ADMIN = "5554996322787";
+
+let cacheProdutosPedidos = [];
+let cachePedidos = [];
+
+function dataHojeLocalISO() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+}
+
+function primeiroDiaMesLocalISO() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    return `${ano}-${mes}-01`;
+}
+
+function formatarDataBR(iso) {
+    if (!iso) return "—";
+    const [ano, mes, dia] = iso.split("-");
+    return (ano && mes && dia) ? `${dia}/${mes}/${ano}` : iso;
+}
+
+function formatarMoeda(valor) {
+    return `R$ ${Number(valor || 0).toFixed(2).replace(".", ",")}`;
+}
+
+async function preencherSelectProdutosPedido() {
+    const select = document.getElementById("ped-produto-id");
+    if (!select) return;
+
+    try {
+        const resp = await fetch(URL_API_PRODUTOS);
+        cacheProdutosPedidos = await resp.json();
+
+        select.innerHTML = `<option value="">Selecione um produto do catálogo</option>`;
+        cacheProdutosPedidos.forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = p.id;
+            opt.textContent = `${p.nome} — ${formatarMoeda(p.preco)}`;
+            select.appendChild(opt);
+        });
+    } catch (e) {
+        select.innerHTML = `<option value="">Erro ao carregar produtos</option>`;
+    }
+}
+
+document.getElementById("ped-produto-id")?.addEventListener("change", function () {
+    const prod = cacheProdutosPedidos.find(p => String(p.id) === String(this.value));
+    const specsDiv = document.getElementById("ped-produto-specs");
+    const inputValor = document.getElementById("ped-valor-unit");
+
+    if (!prod) {
+        if (specsDiv) specsDiv.textContent = "";
+        return;
+    }
+
+    if (inputValor) inputValor.value = Number(prod.preco || 0).toFixed(2);
+    if (specsDiv) {
+        const detalhes = [
+            prod.largura_mm ? `Largura: ${prod.largura_mm}mm` : "",
+            prod.material ? `Material: ${prod.material}` : "",
+            prod.formato ? `Formato: ${prod.formato}` : "",
+            prod.frisos ? `Frisos: ${prod.frisos}` : "",
+            prod.acabamento ? `Acabamento: ${prod.acabamento}` : "",
+            prod.aco ? `Aço: ${prod.aco}` : ""
+        ].filter(Boolean).join(" | ");
+        specsDiv.textContent = detalhes || "Produto selecionado do banco.";
+    }
+});
+
+function montarLinkWhatsAppPedido(pedido, tipo) {
+    let titulo = "🛠️ *ORDEM DE PRODUÇÃO — CamarSan*";
+    if (tipo === "URGENTE") titulo = "⚠️ *AVISO DE URGÊNCIA (ENTREGA AMANHÃ/HOJE) — CamarSan*";
+    if (tipo === "ATRASADO") titulo = "🚨 *PEDIDO ATRASADO — CamarSan*";
+
+    const texto = [
+        titulo,
+        `Pedido #${pedido.id}`,
+        `Cliente: ${pedido.cliente_nome}`,
+        pedido.cliente_telefone ? `WhatsApp do Cliente: ${pedido.cliente_telefone}` : "",
+        pedido.cliente_cidade ? `Cidade: ${pedido.cliente_cidade}` : "",
+        `Produto: ${pedido.produto_nome} (x${pedido.quantidade})`,
+        pedido.produto_especificacoes ? `Especificações: ${pedido.produto_especificacoes}` : "",
+        pedido.aro_medidas ? `Aro/Medidas: ${pedido.aro_medidas}` : "",
+        `Valor Total: ${formatarMoeda(pedido.valor_total)}`,
+        `Data do Pedido: ${formatarDataBR(pedido.data_pedido)}`,
+        `Prazo de Entrega: ${formatarDataBR(pedido.prazo_entrega)}`,
+        pedido.observacoes ? `Obs: ${pedido.observacoes}` : ""
+    ].filter(Boolean).join("\n");
+
+    return `https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent(texto)}`;
+}
+
+async function carregarPedidosAdmin() {
+    await preencherSelectProdutosPedido();
+
+    const inputDataPedido = document.getElementById("ped-data-pedido");
+    if (inputDataPedido && !inputDataPedido.value) {
+        inputDataPedido.value = dataHojeLocalISO();
+    }
+
+    const listaDiv = document.getElementById("lista-pedidos-admin");
+    if (!listaDiv) return;
+
+    listaDiv.innerHTML = "<p>Carregando pedidos...</p>";
+
+    try {
+        const resp = await fetch(URL_API_PEDIDOS);
+        cachePedidos = await resp.json();
+        renderizarPedidosAdmin();
+    } catch (e) {
+        listaDiv.innerHTML = "<p style='color:red;'>Erro ao carregar pedidos da API.</p>";
+    }
+}
+
+function renderizarPedidosAdmin() {
+    const listaDiv = document.getElementById("lista-pedidos-admin");
+    const resumoDiv = document.getElementById("resumo-alertas-pedidos");
+    if (!listaDiv) return;
+
+    const urgentes = cachePedidos.filter(p => p.alerta === "URGENTE");
+    const atrasados = cachePedidos.filter(p => p.alerta === "ATRASADO");
+
+    if (resumoDiv) {
+        if (urgentes.length === 0 && atrasados.length === 0) {
+            resumoDiv.innerHTML = `<div class="alerta-pedidos-ok">Nenhum pedido urgente ou atrasado hoje.</div>`;
+        } else {
+            resumoDiv.innerHTML = `
+                <div class="alerta-pedidos-box">
+                    ${atrasados.length ? `<strong>🚨 ${atrasados.length} atrasado(s)</strong>` : ""}
+                    ${urgentes.length ? `<strong>⚠️ ${urgentes.length} urgente(s) (D-1)</strong>` : ""}
+                </div>
+            `;
+        }
+    }
+
+    const filtroStatus = document.getElementById("filtro-status-pedido")?.value || "Todos";
+    const termoBusca = (document.getElementById("busca-pedido")?.value || "").toLowerCase().trim();
+
+    const prioridadeStatus = {
+        "Em produção": 0,
+        "Concluído": 1,
+        "Devolução": 2,
+        "Cancelado": 3
+    };
+
+    const filtrados = cachePedidos
+        .filter(p => {
+            const bateStatus =
+                filtroStatus === "Todos" ||
+                p.status === filtroStatus ||
+                p.alerta === filtroStatus;
+            const bateBusca =
+                !termoBusca ||
+                p.cliente_nome.toLowerCase().includes(termoBusca) ||
+                p.produto_nome.toLowerCase().includes(termoBusca);
+            return bateStatus && bateBusca;
+        })
+        .sort((a, b) => {
+            const pa = prioridadeStatus[a.status] ?? 9;
+            const pb = prioridadeStatus[b.status] ?? 9;
+            if (pa !== pb) return pa - pb;
+            return String(a.prazo_entrega || "").localeCompare(String(b.prazo_entrega || ""));
+        });
+
+    if (filtrados.length === 0) {
+        listaDiv.innerHTML = "<p>Nenhum pedido encontrado para este filtro.</p>";
+        return;
+    }
+
+    listaDiv.innerHTML = filtrados.map(p => {
+        let badge = `<span class="badge-pedido badge-producao">${p.status}</span>`;
+        if (p.alerta === "ATRASADO") badge = `<span class="badge-pedido badge-atrasado">ATRASADO (${Math.abs(p.dias_restantes)}d)</span>`;
+        else if (p.alerta === "URGENTE") badge = `<span class="badge-pedido badge-urgente">URGENTE</span>`;
+        else if (p.status === "Concluído") badge = `<span class="badge-pedido badge-concluido">Concluído</span>`;
+        else if (p.status === "Cancelado") badge = `<span class="badge-pedido badge-cancelado">Cancelado</span>`;
+        else if (p.status === "Devolução") badge = `<span class="badge-pedido badge-devolucao">Devolução</span>`;
+
+        const tipoMsg = p.alerta === "ATRASADO" ? "ATRASADO" : (p.alerta === "URGENTE" ? "URGENTE" : "ORDEM");
+        const textoBtnZap = p.alerta === "ATRASADO" ? "📲 Enviar Atraso" : (p.alerta === "URGENTE" ? "📲 Enviar Urgência" : "📲 Ordem Produção");
+        const linkZap = montarLinkWhatsAppPedido(p, tipoMsg);
+
+        return `
+            <div class="pedido-card-admin">
+                <div class="pedido-card-topo">
+                    <div>
+                        <strong>#${p.id} — ${p.cliente_nome}</strong>
+                        <br><small>${p.produto_nome} (x${p.quantidade}) • ${formatarMoeda(p.valor_total)}</small>
+                    </div>
+                    ${badge}
+                </div>
+                <div class="pedido-card-detalhes">
+                    <small>📅 Pedido: ${formatarDataBR(p.data_pedido)} | ⏳ Prazo: ${formatarDataBR(p.prazo_entrega)}</small>
+                    ${p.aro_medidas ? `<br><small>💍 Aro/Medidas: ${p.aro_medidas}</small>` : ""}
+                    ${p.motivo_cancelamento ? `<br><small>❌ Motivo cancelamento: ${p.motivo_cancelamento}</small>` : ""}
+                    ${p.motivo_devolucao ? `<br><small>↩️ Motivo devolução: ${p.motivo_devolucao}</small>` : ""}
+                </div>
+                <div class="pedido-card-acoes">
+                    <a href="${linkZap}" target="_blank" class="btn-pedido-zap">${textoBtnZap}</a>
+                    ${p.status === "Em produção" ? `
+                        <button type="button" class="btn-pedido-concluir" onclick="alterarStatusPedido(${p.id}, 'Concluído')">Concluir</button>
+                        <button type="button" class="btn-pedido-cancelar" onclick="alterarStatusPedido(${p.id}, 'Cancelado')">Cancelar</button>
+                    ` : ""}
+                    ${p.status === "Concluído" ? `
+                        <button type="button" class="btn-pedido-devolucao" onclick="alterarStatusPedido(${p.id}, 'Devolução')">Marcar Devolução</button>
+                    ` : ""}
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+document.getElementById("filtro-status-pedido")?.addEventListener("change", renderizarPedidosAdmin);
+document.getElementById("busca-pedido")?.addEventListener("input", renderizarPedidosAdmin);
+
+document.getElementById("form-pedido")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const payload = {
+        cliente_nome: document.getElementById("ped-cliente-nome").value,
+        cliente_telefone: document.getElementById("ped-cliente-tel").value,
+        cliente_cidade: document.getElementById("ped-cliente-cidade").value,
+        produto_id: document.getElementById("ped-produto-id").value,
+        quantidade: document.getElementById("ped-quantidade").value,
+        valor_unitario: document.getElementById("ped-valor-unit").value,
+        aro_medidas: document.getElementById("ped-aro").value,
+        data_pedido: document.getElementById("ped-data-pedido").value,
+        prazo_entrega: document.getElementById("ped-prazo-entrega").value,
+        observacoes: document.getElementById("ped-obs").value
+    };
+
+    try {
+        const resp = await fetch(URL_API_PEDIDOS, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+
+        if (!resp.ok) {
+            alert(data.erro || "Erro ao cadastrar pedido.");
+            return;
+        }
+
+        this.reset();
+        const inputDataPedido = document.getElementById("ped-data-pedido");
+        if (inputDataPedido) inputDataPedido.value = dataHojeLocalISO();
+        const specsDiv = document.getElementById("ped-produto-specs");
+        if (specsDiv) specsDiv.textContent = "";
+
+        await carregarPedidosAdmin();
+
+        if (confirm("Pedido cadastrado! Deseja abrir a Ordem de Produção no WhatsApp agora?")) {
+            window.open(montarLinkWhatsAppPedido(data.pedido, "ORDEM"), "_blank");
+        }
+    } catch (err) {
+        alert("Erro de comunicação com a API.");
+    }
+});
+
+window.alterarStatusPedido = async function (id, novoStatus) {
+    let motivo = "";
+    if (novoStatus === "Cancelado") {
+        motivo = prompt("Informe o motivo do cancelamento (obrigatório):");
+        if (!motivo || !motivo.trim()) return;
+    } else if (novoStatus === "Devolução") {
+        motivo = prompt("Informe o motivo da devolução (opcional):") || "Não informado";
+    } else if (!confirm(`Confirmar mudança para "${novoStatus}"?`)) {
+        return;
+    }
+
+    try {
+        const resp = await fetch(`${URL_API_PEDIDOS}/${id}/status`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: novoStatus, motivo })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+            carregarPedidosAdmin();
+        } else {
+            alert(data.erro || "Erro ao atualizar status.");
+        }
+    } catch (err) {
+        alert("Erro ao comunicar com a API.");
+    }
+};
+
+function inicializarDatasRelatorio() {
+    const inicioEl = document.getElementById("rel-inicio");
+    const fimEl = document.getElementById("rel-fim");
+    if (!inicioEl || !fimEl || inicioEl.value) return;
+
+    inicioEl.value = primeiroDiaMesLocalISO();
+    fimEl.value = dataHojeLocalISO();
+}
+
+document.getElementById("btn-gerar-relatorio")?.addEventListener("click", async function () {
+    const inicio = document.getElementById("rel-inicio").value;
+    const fim = document.getElementById("rel-fim").value;
+    const div = document.getElementById("resultado-relatorio-admin");
+    if (!div) return;
+
+    div.innerHTML = "<p>Gerando relatório...</p>";
+
+    try {
+        const resp = await fetch(`${URL_API_PEDIDOS}/relatorio?inicio=${encodeURIComponent(inicio)}&fim=${encodeURIComponent(fim)}`);
+        const r = await resp.json();
+
+        const rankingHtml = r.produtos_mais_vendidos.length
+            ? r.produtos_mais_vendidos.map(([nome, qtd]) => `<li>${nome}: <strong>${qtd}</strong> un.</li>`).join("")
+            : "<li>Nenhuma venda concluída no período.</li>";
+
+        div.innerHTML = `
+            <div class="relatorio-kpis-grid">
+                <div class="kpi-card"><span>Faturamento Líquido</span><strong>${formatarMoeda(r.faturamento_liquido)}</strong></div>
+                <div class="kpi-card"><span>Faturamento Bruto</span><strong>${formatarMoeda(r.faturamento_bruto)}</strong></div>
+                <div class="kpi-card"><span>Devoluções (${r.qtd_devolucoes})</span><strong>${formatarMoeda(r.valor_devolucoes)}</strong></div>
+                <div class="kpi-card"><span>Cancelado (${r.qtd_cancelados})</span><strong>${formatarMoeda(r.valor_cancelado)}</strong></div>
+                <div class="kpi-card"><span>Clientes Únicos</span><strong>${r.clientes_unicos}</strong></div>
+                <div class="kpi-card"><span>Ticket Médio</span><strong>${formatarMoeda(r.ticket_medio)}</strong></div>
+            </div>
+            <div class="relatorio-detalhes">
+                <p><strong>Pedidos no período:</strong> ${r.total_pedidos} (${r.qtd_concluidos} concluídos • ${r.qtd_em_producao} em produção)</p>
+                <p><strong>Pontualidade:</strong> ${r.entregas_no_prazo} no prazo • ${r.entregas_fora_prazo} fora do prazo</p>
+                <p><strong>Taxas:</strong> Cancelamento ${r.taxa_cancelamento}% • Devolução ${r.taxa_devolucao}%</p>
+                <p style="margin-top:10px;"><strong>Produtos mais vendidos:</strong></p>
+                <ul style="padding-left:18px;">${rankingHtml}</ul>
+            </div>
+        `;
+    } catch (err) {
+        div.innerHTML = "<p style='color:red;'>Erro ao gerar relatório.</p>";
+    }
+});
