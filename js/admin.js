@@ -25,6 +25,7 @@ formLogin.addEventListener('submit', function (e) {
         carregarPedidosAdmin();
         inicializarDatasRelatorio();
         inicializarSanfonaAdmin();
+        carregarModuloInsumos();
     } else {
         alert('Senha incorreta!');
     }
@@ -1092,6 +1093,10 @@ document.getElementById("btn-gerar-relatorio")?.addEventListener("click", async 
                 <div class="kpi-card"><span>Cancelado (${r.qtd_cancelados})</span><strong>${formatarMoeda(r.valor_cancelado)}</strong></div>
                 <div class="kpi-card"><span>Clientes Únicos</span><strong>${r.clientes_unicos}</strong></div>
                 <div class="kpi-card"><span>Ticket Médio</span><strong>${formatarMoeda(r.ticket_medio)}</strong></div>
+                <div class="kpi-card"><span>Custo Produção</span><strong>${formatarMoeda(r.custo_producao)}</strong></div>
+                <div class="kpi-card"><span>Perdas/Quebras (${r.qtd_perdas})</span><strong>${formatarMoeda(r.custo_perdas)}</strong></div>
+                <div class="kpi-card"><span>Lucro Bruto Real</span><strong>${formatarMoeda(r.lucro_bruto_real)}</strong></div>
+                <div class="kpi-card"><span>Margem Real</span><strong>${r.margem_real}%</strong></div>
             </div>
             <div class="relatorio-detalhes">
                 <p><strong>Pedidos no período:</strong> ${r.total_pedidos} (${r.qtd_concluidos} concluídos • ${r.qtd_em_producao} em produção)</p>
@@ -1105,3 +1110,239 @@ document.getElementById("btn-gerar-relatorio")?.addEventListener("click", async 
         div.innerHTML = "<p style='color:red;'>Erro ao gerar relatório.</p>";
     }
 });
+// =====================================================
+// INSUMOS, LOTES, FICHA DE CUSTO E PERDAS
+// =====================================================
+const URL_API_INSUMOS = `${URL_API_BASE}/insumos`;
+const URL_API_LOTES = `${URL_API_BASE}/insumos/lotes`;
+const URL_API_CUSTOS = `${URL_API_BASE}/custos-produtos`;
+const URL_API_PERDAS = `${URL_API_BASE}/perdas`;
+
+async function carregarModuloInsumos() {
+    const loteData = document.getElementById("lote-data");
+    const perdaData = document.getElementById("perda-data");
+    if (loteData && !loteData.value) loteData.value = dataHojeLocalISO();
+    if (perdaData && !perdaData.value) perdaData.value = dataHojeLocalISO();
+
+    await Promise.all([
+        carregarInsumosAdmin(),
+        carregarLotesAdmin(),
+        carregarCustosProdutosAdmin(),
+        carregarPerdasAdmin()
+    ]);
+}
+
+async function carregarInsumosAdmin() {
+    const listaDiv = document.getElementById("lista-insumos-admin");
+    if (!listaDiv) return;
+
+    try {
+        const resp = await fetch(URL_API_INSUMOS);
+        const insumos = await resp.json();
+
+        const opcoes = `<option value="">Selecione um insumo</option>` +
+            insumos.map(i => `<option value="${i.id}">${i.nome} (${i.unidade})</option>`).join("");
+
+        ["lote-insumo-id", "cp-insumo-id", "perda-insumo-id"].forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel) sel.innerHTML = opcoes;
+        });
+
+        listaDiv.innerHTML = insumos.length
+            ? insumos.map(i => `
+                <div class="item-admin-linha">
+                    <span><strong>${i.nome}</strong> (${i.unidade}) — Ref: ${formatarMoeda(i.custo_referencia)}</span>
+                    <button type="button" class="btn-pedido-cancelar" onclick="excluirInsumo(${i.id})">Excluir</button>
+                </div>
+            `).join("")
+            : "<p><small>Nenhum insumo cadastrado.</small></p>";
+    } catch (e) {
+        listaDiv.innerHTML = "<p style='color:red;'>Erro ao carregar insumos.</p>";
+    }
+}
+
+document.getElementById("form-insumo")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const payload = {
+        nome: document.getElementById("ins-nome").value,
+        unidade: document.getElementById("ins-unidade").value,
+        custo_referencia: document.getElementById("ins-custo-ref").value
+    };
+    const resp = await fetch(URL_API_INSUMOS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    if (resp.ok) {
+        this.reset();
+        carregarModuloInsumos();
+    } else {
+        alert("Erro ao cadastrar insumo.");
+    }
+});
+
+window.excluirInsumo = async function (id) {
+    if (!confirm("Excluir este insumo e seus vínculos?")) return;
+    await fetch(`${URL_API_INSUMOS}/${id}`, { method: "DELETE" });
+    carregarModuloInsumos();
+};
+
+async function carregarLotesAdmin() {
+    const listaDiv = document.getElementById("lista-lotes-admin");
+    if (!listaDiv) return;
+    try {
+        const resp = await fetch(URL_API_LOTES);
+        const lotes = await resp.json();
+        listaDiv.innerHTML = lotes.length
+            ? lotes.slice(0, 10).map(l => `
+                <div class="item-admin-linha">
+                    <span><strong>${formatarDataBR(l.data_compra)}</strong> — ${l.insumo_nome}: ${l.quantidade} ${l.insumo_unidade} × ${formatarMoeda(l.custo_unitario)}</span>
+                    <button type="button" class="btn-pedido-cancelar" onclick="excluirLote(${l.id})">X</button>
+                </div>
+            `).join("")
+            : "<p><small>Nenhum lote registrado.</small></p>";
+    } catch (e) {
+        listaDiv.innerHTML = "<p style='color:red;'>Erro ao carregar lotes.</p>";
+    }
+}
+
+document.getElementById("form-lote-insumo")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const payload = {
+        insumo_id: document.getElementById("lote-insumo-id").value,
+        data_compra: document.getElementById("lote-data").value,
+        quantidade: document.getElementById("lote-qtd").value,
+        custo_unitario: document.getElementById("lote-custo-unit").value,
+        observacao: document.getElementById("lote-obs").value
+    };
+    const resp = await fetch(URL_API_LOTES, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    if (resp.ok) {
+        this.reset();
+        document.getElementById("lote-data").value = dataHojeLocalISO();
+        carregarModuloInsumos();
+    } else {
+        alert("Erro ao salvar lote.");
+    }
+});
+
+window.excluirLote = async function (id) {
+    if (!confirm("Excluir este lote?")) return;
+    await fetch(`${URL_API_LOTES}/${id}`, { method: "DELETE" });
+    carregarModuloInsumos();
+};
+
+async function carregarCustosProdutosAdmin() {
+    const listaDiv = document.getElementById("lista-custos-produtos-admin");
+    const selProd = document.getElementById("cp-produto-id");
+    if (!listaDiv) return;
+
+    try {
+        const resp = await fetch(URL_API_CUSTOS);
+        const fichas = await resp.json();
+
+        if (selProd) {
+            selProd.innerHTML = `<option value="">Selecione o produto</option>` +
+                fichas.map(f => `<option value="${f.produto_id}">${f.produto_nome}</option>`).join("");
+        }
+
+        listaDiv.innerHTML = fichas.map(f => `
+            <div class="pedido-card-admin">
+                <div class="pedido-card-topo">
+                    <strong>${f.produto_nome}</strong>
+                    <small>Venda: ${formatarMoeda(f.preco_venda)} | Custo: ${formatarMoeda(f.custo_total)} | Lucro: ${formatarMoeda(f.lucro_unitario)} (${f.margem_percentual}%)</small>
+                </div>
+                <div style="margin-top:6px;">
+                    ${f.itens.length
+                        ? f.itens.map(it => `
+                            <div class="item-admin-linha">
+                                <small>${it.insumo_nome}: ${it.quantidade} ${it.insumo_unidade} × ${formatarMoeda(it.custo_unitario_vigente)} = ${formatarMoeda(it.subtotal)}</small>
+                                <button type="button" class="btn-pedido-cancelar" onclick="removerItemCusto(${it.id})">X</button>
+                            </div>
+                        `).join("")
+                        : "<small style='color:#777;'>Nenhum insumo vinculado ainda.</small>"
+                    }
+                </div>
+            </div>
+        `).join("");
+    } catch (e) {
+        listaDiv.innerHTML = "<p style='color:red;'>Erro ao carregar fichas de custo.</p>";
+    }
+}
+
+document.getElementById("form-custo-produto")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const payload = {
+        produto_id: document.getElementById("cp-produto-id").value,
+        insumo_id: document.getElementById("cp-insumo-id").value,
+        quantidade: document.getElementById("cp-qtd").value
+    };
+    const resp = await fetch(URL_API_CUSTOS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    if (resp.ok) {
+        this.reset();
+        document.getElementById("cp-qtd").value = "1";
+        carregarCustosProdutosAdmin();
+    } else {
+        alert("Erro ao vincular insumo.");
+    }
+});
+
+window.removerItemCusto = async function (id) {
+    await fetch(`${URL_API_CUSTOS}/${id}`, { method: "DELETE" });
+    carregarCustosProdutosAdmin();
+};
+
+async function carregarPerdasAdmin() {
+    const listaDiv = document.getElementById("lista-perdas-admin");
+    if (!listaDiv) return;
+    try {
+        const resp = await fetch(URL_API_PERDAS);
+        const perdas = await resp.json();
+        listaDiv.innerHTML = perdas.length
+            ? perdas.slice(0, 10).map(p => `
+                <div class="item-admin-linha">
+                    <span><strong>${formatarDataBR(p.data_perda)}</strong> — ${p.insumo_nome}: ${p.quantidade} ${p.insumo_unidade} (${formatarMoeda(p.valor_perda)}) ${p.motivo ? `• ${p.motivo}` : ""}</span>
+                    <button type="button" class="btn-pedido-cancelar" onclick="excluirPerda(${p.id})">X</button>
+                </div>
+            `).join("")
+            : "<p><small>Nenhuma perda registrada.</small></p>";
+    } catch (e) {
+        listaDiv.innerHTML = "<p style='color:red;'>Erro ao carregar perdas.</p>";
+    }
+}
+
+document.getElementById("form-perda-insumo")?.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const payload = {
+        insumo_id: document.getElementById("perda-insumo-id").value,
+        data_perda: document.getElementById("perda-data").value,
+        quantidade: document.getElementById("perda-qtd").value,
+        motivo: document.getElementById("perda-motivo").value
+    };
+    const resp = await fetch(URL_API_PERDAS, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    if (resp.ok) {
+        this.reset();
+        document.getElementById("perda-data").value = dataHojeLocalISO();
+        document.getElementById("perda-qtd").value = "1";
+        carregarPerdasAdmin();
+    } else {
+        alert("Erro ao registrar perda.");
+    }
+});
+
+window.excluirPerda = async function (id) {
+    if (!confirm("Excluir este registro de perda?")) return;
+    await fetch(`${URL_API_PERDAS}/${id}`, { method: "DELETE" });
+    carregarPerdasAdmin();
+};
