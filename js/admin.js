@@ -818,6 +818,19 @@ async function preencherSelectProdutosPedido() {
     }
 }
 
+function sincronizarOpcoesVendaAvulsa() {
+    const chkAvulsa = document.getElementById("ped-venda-avulsa");
+    const wrapCaixinha = document.getElementById("wrap-incluir-caixinha");
+    const chkCaixinha = document.getElementById("ped-incluir-caixinha");
+    if (!chkAvulsa || !wrapCaixinha) return;
+
+    const ativa = chkAvulsa.checked;
+    wrapCaixinha.style.display = ativa ? "flex" : "none";
+    if (!ativa && chkCaixinha) chkCaixinha.checked = false;
+}
+
+document.getElementById("ped-venda-avulsa")?.addEventListener("change", sincronizarOpcoesVendaAvulsa);
+
 document.getElementById("ped-produto-id")?.addEventListener("change", function () {
     const prod = cacheProdutosPedidos.find(p => String(p.id) === String(this.value));
     const specsDiv = document.getElementById("ped-produto-specs");
@@ -855,6 +868,9 @@ function montarLinkWhatsAppPedido(pedido, tipo) {
         pedido.cliente_cidade ? `Cidade: ${pedido.cliente_cidade}` : "",
         `Produto: ${pedido.produto_nome} (x${pedido.quantidade})`,
         pedido.produto_especificacoes ? `Especificações: ${pedido.produto_especificacoes}` : "",
+        pedido.venda_avulsa
+            ? `Tipo de Venda: AVULSA (1 aliança)${pedido.incluir_caixinha_avulsa ? " • Com caixinha" : " • Sem caixinha"}`
+            : "",
         pedido.aro_medidas ? `Aro/Medidas: ${pedido.aro_medidas}` : "",
         `Valor Total: ${formatarMoeda(pedido.valor_total)}`,
         `Data do Pedido: ${formatarDataBR(pedido.data_pedido)}`,
@@ -965,6 +981,7 @@ function renderizarPedidosAdmin() {
                 </div>
                 <div class="pedido-card-detalhes">
                     <small>📅 Pedido: ${formatarDataBR(p.data_pedido)} | ⏳ Prazo: ${formatarDataBR(p.prazo_entrega)}</small>
+                    ${p.venda_avulsa ? `<br><small>💍 <strong>Venda avulsa (1 aliança)</strong>${p.incluir_caixinha_avulsa ? " • Com caixinha" : " • Sem caixinha"}</small>` : ""}
                     ${p.aro_medidas ? `<br><small>💍 Aro/Medidas: ${p.aro_medidas}</small>` : ""}
                     ${p.motivo_cancelamento ? `<br><small>❌ Motivo cancelamento: ${p.motivo_cancelamento}</small>` : ""}
                     ${p.motivo_devolucao ? `<br><small>↩️ Motivo devolução: ${p.motivo_devolucao}</small>` : ""}
@@ -998,6 +1015,8 @@ document.getElementById("form-pedido")?.addEventListener("submit", async functio
         quantidade: document.getElementById("ped-quantidade").value,
         valor_unitario: document.getElementById("ped-valor-unit").value,
         aro_medidas: document.getElementById("ped-aro").value,
+        venda_avulsa: document.getElementById("ped-venda-avulsa")?.checked || false,
+        incluir_caixinha_avulsa: document.getElementById("ped-incluir-caixinha")?.checked || false,
         data_pedido: document.getElementById("ped-data-pedido").value,
         prazo_entrega: document.getElementById("ped-prazo-entrega").value,
         observacoes: document.getElementById("ped-obs").value
@@ -1017,6 +1036,7 @@ document.getElementById("form-pedido")?.addEventListener("submit", async functio
         }
 
         this.reset();
+        sincronizarOpcoesVendaAvulsa();
         const inputDataPedido = document.getElementById("ped-data-pedido");
         if (inputDataPedido) inputDataPedido.value = dataHojeLocalISO();
         const specsDiv = document.getElementById("ped-produto-specs");
